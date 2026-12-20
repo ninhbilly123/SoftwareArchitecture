@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>ShopMini - Micro-Frontends Demo (Web Components + Event Bus)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f9; color: #1f2937; }
+    .shell-header { background: #1e293b; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .shell-tag { background: #38bdf8; color: #0f172a; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; padding: 20px; max-width: 1000px; margin: auto; }
+    .panel-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 6px; }
+    .event-log { max-width: 1000px; margin: 0 auto 24px; padding: 0 20px; }
+    pre { background: #0f172a; color: #a7f3d0; padding: 12px; border-radius: 8px; font-size: 12px; max-height: 180px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <!-- APP SHELL / CONTAINER -->
+  <header class="shell-header">
+    <div>
+      <strong>ShopMini App Shell</strong>
+      <span class="shell-tag">Host Container</span>
+    </div>
+    <!-- MFE 1: Header / Auth / Cart Badge -->
+    <mfe-header id="mfe-header"></mfe-header>
+  </header>
+
+  <main class="grid">
+    <section>
+      <div class="panel-label">MFE Catalog (Isolated Shadow DOM - Team A)</div>
+      <!-- MFE 2: Product Catalog -->
+      <mfe-catalog id="mfe-catalog"></mfe-catalog>
+    </section>
+    <section>
+      <div class="panel-label">MFE Cart (Isolated Shadow DOM - Team B)</div>
+      <!-- MFE 3: Shopping Cart -->
+      <mfe-cart id="mfe-cart"></mfe-cart>
+    </section>
+  </main>
+
+  <section class="event-log">
+    <div class="panel-label">Inter-MFE Event Bus Log (CustomEvent: mfe:cart:add / mfe:cart:updated)</div>
+    <pre id="bus-log">[Shell] Khoi tao App Shell va gan 3 Micro-Frontends doc lap...</pre>
+  </section>
+
+  <script>
+    // Event Bus chia se qua window CustomEvent (loose coupling)
+    const busLog = document.getElementById('bus-log');
+    const logEvent = (name, detail) => {
+      const ts = new Date().toISOString().split('T')[1].slice(0, 12);
+      busLog.textContent += `\n[${ts}] ${name} -> ${JSON.stringify(detail)}`;
+      busLog.scrollTop = busLog.scrollHeight;
+    };
+
+    // --- MFE 1: Header Component ---
+    class MfeHeader extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' });
+        this.count = 0;
+        this.render();
+      }
+      connectedCallback() {
+        window.addEventListener('mfe:cart:updated', (e) => {
+          this.count = e.detail.totalItems;
+          this.render();
+        });
+      }
+      render() {
+        this.shadowRoot.innerHTML = `
+          <style>
+            .badge { background: #ef4444; color: white; padding: 3px 9px; border-radius: 999px; font-weight: bold; font-size: 13px; }
+            .wrap { display: flex; gap: 14px; align-items: center; font-size: 14px; }
+          </style>
+          <div class="wrap">
+            <span>User: <b>student01</b></span>
+            <span>Gio hang <span class="badge">${this.count}</span></span>
+          </div>
+        `;
+      }
+    }
+    customElements.define('mfe-header', MfeHeader);
+
+    // --- MFE 2: Catalog Component ---
+    class MfeCatalog extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' });
+        this.products = [
+          { id: 'P001', name: 'Ban phim co K2', price: 1200000 },
+          { id: 'P002', name: 'Chuot khong day', price: 550000 },
+          { id: 'P003', name: 'Man hinh 27 inch', price: 4900000 },
+        ];
+        this.render();
+      }
+      render() {
+        this.shadowRoot.innerHTML = `
+          <style>
+            .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+            button { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+            button:hover { background: #1d4ed8; }
+          </style>
+          ${this.products.map(p => `
+            <div class="card">
+              <div><strong>${p.name}</strong><br><small>${p.price.toLocaleString('vi-VN')} VND</small></div>
+              <button data-id="${p.id}">+ Them vao gio</button>
+            </div>
+          `).join('')}
+        `;
+        this.shadowRoot.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const product = this.products.find(p => p.id === btn.dataset.id);
+            logEvent('mfe:cart:add', product);
+            window.dispatchEvent(new CustomEvent('mfe:cart:add', { detail: product }));
+          });
+        });
+      }
+    }
+    customElements.define('mfe-catalog', MfeCatalog);
+
+    // --- MFE 3: Cart Component ---
+    class MfeCart extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' });
+        this.items = [];
+        this.render();
+      }
+      connectedCallback() {
+        window.addEventListener('mfe:cart:add', (e) => {
+          const found = this.items.find(i => i.id === e.detail.id);
+          if (found) found.qty += 1;
+          else this.items.push({ ...e.detail, qty: 1 });
+          this.emitUpdate();
+          this.render();
+        });
+      }
+      emitUpdate() {
+        const totalItems = this.items.reduce((s, i) => s + i.qty, 0);
+        const totalPrice = this.items.reduce((s, i) => s + i.qty * i.price, 0);
+        const payload = { totalItems, totalPrice };
+        logEvent('mfe:cart:updated', payload);
+        window.dispatchEvent(new CustomEvent('mfe:cart:updated', { detail: payload }));
+      }
+      render() {
+        const total = this.items.reduce((s, i) => s + i.qty * i.price, 0);
+        this.shadowRoot.innerHTML = `
+          <style>
+            .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+            .row { display: flex; justify-content: space-between; border-bottom: 1px dashed #cbd5e1; padding: 6px 0; font-size: 14px; }
+            .total { font-weight: 700; margin-top: 10px; text-align: right; color: #0f766e; }
+            .clear { margin-top: 10px; width: 100%; background: #dc2626; color: #fff; border: none; padding: 7px; border-radius: 6px; cursor: pointer; }
+          </style>
+          <div class="box">
+            ${this.items.length === 0 ? '<p>Gio hang dang trong.</p>' : this.items.map(i => `
+              <div class="row"><span>${i.name} x${i.qty}</span><span>${(i.price * i.qty).toLocaleString('vi-VN')} d</span></div>
+            `).join('')}
+            <div class="total">Tong: ${total.toLocaleString('vi-VN')} VND</div>
+            ${this.items.length ? '<button class="clear">Xoa gio hang</button>' : ''}
+          </div>
+        `;
+        const clearBtn = this.shadowRoot.querySelector('.clear');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            this.items = [];
+            this.emitUpdate();
+            this.render();
+          });
+        }
+      }
+    }
+    customElements.define('mfe-cart', MfeCart);
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+demos/_jamstack_dist/
+demos/_event_store.jsonl
+.DS_Store

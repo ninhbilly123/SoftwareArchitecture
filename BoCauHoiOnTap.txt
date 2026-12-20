@@ -1,0 +1,43 @@
+CÂU HỎI VẤN ĐÁP MÔN KIẾN TRÚC PHẦN MỀM
+Tất cả các câu trả lời cần trình bày bằng giấy bút trên giấy A4, không sử dụng bất kỳ tài liệu nào, kèm theo bản in một số câu lệnh và giao diện để hỗ trợ việc giải thích chi tiết.
+
+1. Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc Microservices trong bài thực hành. Liệt kê các công cụ có thể sử dụng và các bước cần thực hiện, để kiểm tra các đặc tính chất lượng này. Vẽ sơ đồ góc nhìn triển khai và ghi chú trên sơ đồ các công cụ có thể sử dụng để triển khai từng thành phần của kiến trúc Microservices trong bài thực hành. Liệt kê các bước cần thực hiện để triển khai hệ thống theo góc nhìn triển khai này. (Sinh viên nộp kèm bản in một số giao diện của hệ thống, bản in một số câu lệnh cần thiết để kiểm tra các đặc tính chất lượng, và bản in một số câu lệnh để triển khai hệ thống.)
+
+2. Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc Microservices trong bài thực hành. Giải thích cách thực hiện giao tiếp giữa các dịch vụ (inter-service communication) trong sơ đồ. Vẽ sơ đồ góc nhìn tiến trình (process view) cho một use case của kiến trúc Microservices trong bài thực hành. (Sinh viên nộp kèm bản in một số giao diện của hệ thống trong use case vừa vẽ.)
+
+3. Vẽ sơ đồ góc nhìn bảo mật và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt bảo mật cho từng thành phần của kiến trúc Microservices trong bài thực hành. Vẽ sơ đồ góc nhìn mở rộng và chi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt việc mở rộng từng thành phần của kiến trúc Microservices trong bài thực hành. (Sinh viên nộp kèm bản in một số giao diện liên quan đến bảo mật, và bản in một số câu lệnh cần thiết để thiết lập việc mở rộng và thực hiện việc mở rộng hệ thống.)
+
+4. Vẽ sơ đồ góc nhìn giám sát (observability) (logging và tracing) và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc Microservices trong bài thực hành. (Sinh viên nộp kèm bản in một số câu lệnh cần thiết để xem kết quả giám sát, bản in kết quả thu được từ câu lệnh, và bản in giao diện xem báo cáo trực quan dạng biểu đồ.)
+
+5. Vẽ sơ đồ góc nhìn phát triển và ghi chú trên sơ đồ mục đích của từng thư mục của kiến trúc Microservices trong bài thực hành. Vẽ sơ đồ lưu trữ và ghi chú trên sơ đồ mục đích của từng thực thể của kiến trúc Microservices trong bài thực hành. Cho ví dụ cụ thể và giải thích từng bước cách thêm và kiểm thử một thành phần mới vào hệ thống, cách thay đổi một thành phần đã có của hệ thống. (Sinh viên nộp kèm bản in cấu trúc thư mục mã nguồn của hệ thống, bản in một số câu lệnh cần thiết để cài đặt và kiểm thử một thành phần mới vào hệ thống, và bản in một số câu lệnh đã dùng để thay đổi một thành phần đã có của hệ thống.)
+
+6. Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc Micro-Frontends trong bài thực hành. Giải thích phương pháp kiểm tra các đặc tính chất lượng này. Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc Micro-Frontends trong bài thực hành. Giải thích cách kết hợp các giao diện trong sơ đồ. Giải thích cách giao tiếp giữa các giao diện trong sơ đồ. (Sinh viên nộp kèm bản in giao diện của một số Micro-Frontend, và một số giao diện tổng hợp của toàn hệ thống.)
+
+7. Vẽ sơ đồ góc nhìn triển khai và ghi chú trên sơ đồ các công cụ có thể sử dụng để triển khai từng thành phần của kiến trúc Micro-Frontends trong bài thực hành. Liệt kê các bước cần thực hiện để triển khai hệ thống theo góc nhìn triển khai này. (Sinh viên nộp kèm bản in một số câu lệnh cần thiết để triển khai hệ thống.)
+
+8. Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc JAMstack trong bài thực hành. Giải thích phương pháp kiểm tra các đặc tính chất lượng này. Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc JAMstack trong bài thực hành. (Sinh viên nộp kèm bản in giao diện hệ thống, và bản in cây thư mục mã nguồn hệ thống.)
+
+9. Liệt kê các đặc tính chất lượng mong muốn đạt được với thiết kế Event Sourcing trong bài thực hành. Giải thích phương pháp kiểm tra các đặc tính chất lượng này. Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của thiết kế Event Sourcing trong bài thực hành. (Sinh viên nộp kèm bản in giao diện nhập dữ liệu vào hệ thống, và bản in cây thư mục mã nguồn hệ thống.)
+
+10. Vẽ sơ đồ góc nhìn triển khai và ghi chú trên sơ đồ các công cụ có thể sử dụng để triển khai từng thành phần của hệ thống được thiết kế theo mẫu Event Sourcing trong bài thực hành. Liệt kê các bước cần thực hiện để triển khai hệ thống theo góc nhìn triển khai này. (Sinh viên nộp kèm bản in một số câu lệnh cần thiết, hoặc giao diện công cụ trực tuyến, để triển khai.)
+
+11. Vẽ sơ đồ góc nhìn tiến trình (process view) cho chức năng xuất một danh sách từ hệ thống được thiết kế theo mẫu Event Sourcing trong bài thực hành. (Sinh viên nộp kèm bản in giao diện xem một danh sách của hệ thống.)
+
+12. Vẽ sơ đồ lưu trữ của hệ thống được thiết kế theo mẫu Event Sourcing trong bài thực hành. Liệt kê các công cụ có thể sử dụng và các bước cần thực hiện để cài đặt sơ đồ lưu trữ đề xuất. Vẽ sơ đồ luồng dữ liệu từ trạng thái ban đầu đến trạng thái cuối cùng của hệ thống được thiết kế theo mẫu Event Sourcing trong bài thực hành. Giải thích cơ chế tái tạo lại trạng thái hiện tại của hệ thống từ các sự kiện đã lưu. Liệt kê các công cụ có thể sử dụng và các bước cần thực hiện để tái tạo trạng thái hiện tại của hệ thống.
+
+13. Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc Event-Driven trong bài thực hành. Giải thích phương pháp kiểm tra các đặc tính chất lượng này. Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc Event-Driven trong bài thực hành. (Sinh viên nộp kèm bản in giao diện nhập dữ liệu vào hệ thống, và bản in cây thư mục mã nguồn hệ thống.)
+
+14. Vẽ sơ đồ góc nhìn triển khai và ghi chú trên sơ đồ các công cụ có thể sử dụng để triển khai từng thành phần của kiến trúc Event-Driven trong bài thực hành. Liệt kê các bước cần thực hiện để triển khai hệ thống theo góc nhìn triển khai này. (Sinh viên nộp kèm bản in một số câu lệnh cần thiết, hoặc giao diện công cụ trực tuyến, để triển khai.)
+
+15. Vẽ sơ đồ góc nhìn tiến trình (process view) cho chức năng nhập dữ liệu vào hệ thống xây dựng theo kiến trúc Event-Driven trong bài thực hành. Giải thích các công cụ sử dụng và từng bước để kiểm tra tính hợp lệ của dữ liệu đầu vào và quá trình ghi dữ liệu vào hệ thống nếu đầu vào hợp lệ.
+
+16. Vẽ sơ đồ góc nhìn giám sát (observability) (logging và tracing) và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần hỗ trợ giám sát của hệ thống thiết kế theo kiến trúc Event-Driven trong bài thực hành. Giải thích các bước cần thực hiện để log, trace, và monitor các sự kiện từ lúc phát sinh đến lúc được xử lý. (Sinh viên nộp kèm bản in một số câu lệnh cần thiết để xem kết quả giám sát, và một số giao diện hiển thị kết quả.)
+
+17. Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc Lambda, hoặc Kappa trong bài thực hành. Liệt kê các công cụ có thể sử dụng và các bước cần thực hiện, để kiểm tra các đặc tính chất lượng này. Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc Lambda, hoặc Kappa trong bài thực hành. (Sinh viên nộp kèm bản in giao diện nhập dữ liệu vào hệ thống, và bản in cây thư mục mã nguồn hệ thống.)
+
+18. Vẽ sơ đồ góc nhìn tiến trình (process view) cho chức năng xuất báo cáo thống kê của hệ thống được thiết kế theo kiến trúc Lambda, hoặc Kappa trong bài thực hành. (Sinh viên nộp kèm bản in giao diện báo cáo, và giao diện hiển thị dữ liệu thô của báo cáo.)
+
+19. Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc LLM-based Agent trong bài thực hành. Giải thích phương pháp kiểm tra các đặc tính chất lượng này. Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc LLM-based Agent trong bài thực hành. (Sinh viên nộp kèm bản in giao diện hệ thống, và bản in cây thư mục mã nguồn hệ thống.)
+
+20. Vẽ sơ đồ góc nhìn triển khai và ghi chú trên sơ đồ các công cụ có thể sử dụng để triển khai từng thành phần của kiến trúc LLM-based Agent trong bài thực hành. Liệt kê các bước cần thực hiện để triển khai hệ thống theo góc nhìn triển khai này. (Sinh viên nộp kèm bản in một số câu lệnh cần thiết, hoặc giao diện công cụ trực tuyến, để triển khai.)
+
