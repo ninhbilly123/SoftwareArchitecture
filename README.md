@@ -5,6 +5,17 @@ Bộ tài liệu được biên soạn chi tiết dựa trên [BoCauHoiOnTap.txt
 
 ---
 
+## Bài giảng lý thuyết tổng hợp từ 5 Slide (`Review/`)
+
+Xem mục lục đầy đủ tại [Review/README.md](./Review/README.md):
+1. [Bài 01 — Giới thiệu về Kiến trúc phần mềm](./Review/Bai01_GioiThieuKienTrucPhanMem.md) *(Slide 01)*
+2. [Bài 02 — Đặc tính chất lượng & Chiến thuật kiến trúc (Quality Attributes & Tactics)](./Review/Bai02_DacTinhChatLuong_QualityAttributes.md) *(Slide 02)*
+3. [Bài 03 — Tài liệu hóa Kiến trúc (UML, 4+1, C4, Module/C&C/Allocation Views)](./Review/Bai03_TaiLieuHoaKienTruc_DocumentingArchitectures.md) *(Slide 03)*
+4. [Bài 04 — Các Phong cách Kiến trúc (10 Architectural Styles)](./Review/Bai04_CacPhongCachKienTruc_ArchitecturalStyles.md) *(Slide 04)*
+5. [Bài 05 — Phương pháp Thiết kế Kiến trúc (ADD, Viewpoints & Perspectives, RUP, MDA)](./Review/Bai05_PhuongPhapThietKeKienTruc_DesignMethods.md) *(Slide 05)*
+
+---
+
 ## Mục lục 20 câu hỏi
 
 ### Nhóm 1 — Microservices (ShopMini)
