@@ -3,3 +3,5 @@ __pycache__/
 demos/_jamstack_dist/
 demos/_event_store.jsonl
 .DS_Store
+.env
+node_modules/

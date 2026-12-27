@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopMini Microservices — Demo Câu 1–5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">ShopMini Microservices <span class="text-xs bg-sky-500 text-slate-950 px-2 py-0.5 rounded-full ml-1">Node.js + Express</span></h1>
+        <p class="text-xs text-slate-400">API Gateway · Auth JWT/RBAC · Product+Redis · Order+Opossum CB+Saga · Payment · RabbitMQ+Nodemailer · Observability</p>
+      </div>
+      <div id="user-badge" class="text-sm bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+        Chưa đăng nhập
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <nav class="bg-white border-b">
+    <div class="max-w-6xl mx-auto px-4 flex gap-2 overflow-x-auto text-sm font-medium">
+      <button onclick="showTab('shop')" id="tab-shop" class="tab-btn py-3 px-4 border-b-2 border-blue-600 text-blue-600">1. Sản phẩm & Đặt hàng (Câu 1, 2, 5)</button>
+      <button onclick="showTab('orders')" id="tab-orders" class="tab-btn py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900">2. Đơn hàng & Hộp thư Async (Câu 2)</button>
+      <button onclick="showTab('security')" id="tab-security" class="tab-btn py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900">3. Bảo mật & Mở rộng (Câu 3)</button>
+      <button onclick="showTab('obs')" id="tab-obs" class="tab-btn py-3 px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900">4. Giám sát Observability (Câu 4)</button>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto p-4 space-y-6">
+    <!-- TAB 1: SHOP & PLACE ORDER -->
+    <section id="panel-shop" class="space-y-4">
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="md:col-span-2 bg-white rounded-xl shadow-sm p-4 border">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="font-bold text-base">Danh mục sản phẩm (Product Service + Redis Cache)</h2>
+            <button onclick="loadProducts()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded">Làm mới</button>
+          </div>
+          <div id="product-list" class="grid sm:grid-cols-2 gap-3"></div>
+          <div id="cache-info" class="mt-3 text-xs text-slate-500 bg-slate-50 p-2 rounded border"></div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm p-4 border space-y-3">
+          <h2 class="font-bold text-base">Đặt hàng nhanh (Order + Payment + Saga)</h2>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Sản phẩm</label>
+            <select id="order-product" class="w-full border rounded-lg px-3 py-2 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Số lượng</label>
+            <input id="order-qty" type="number" min="1" value="1" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Mã giảm giá (Câu 5 — tùy chọn: GIAM10 / GIAM50K)</label>
+            <input id="order-coupon" type="text" placeholder="Để trống hoặc nhập GIAM10" class="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <button onclick="placeOrder()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg text-sm">
+            Xác nhận đặt hàng (POST /api/orders)
+          </button>
+          <div id="order-result" class="text-xs font-mono bg-slate-900 text-emerald-300 p-3 rounded-lg hidden whitespace-pre-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ORDERS & ASYNC NOTIFICATIONS -->
+    <section id="panel-orders" class="hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-xl shadow-sm p-4 border">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-bold text-base">Lịch sử đơn hàng (order_db)</h2>
+          <button onclick="loadOrdersAndNotifs()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded">Tải lại</button>
+        </div>
+        <div id="orders-list" class="space-y-2 text-sm"></div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-bold text-base">Email bất đồng bộ (RabbitMQ → Nodemailer)</h2>
+          <a href="http://localhost:8025" target="_blank" class="text-xs text-blue-600 underline">Mở Mailpit (:8025)</a>
+        </div>
+        <div id="smtp-mode-banner" class="text-xs bg-blue-50 text-blue-800 px-2.5 py-1.5 rounded mb-2"></div>
+        <div id="notif-list" class="space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SECURITY & SCALABILITY -->
+    <section id="panel-security" class="hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-xl shadow-sm p-4 border space-y-3">
+        <h2 class="font-bold text-base">Đăng nhập JWT / Đăng ký (Auth Service)</h2>
+        <div class="flex gap-2 text-xs">
+          <button onclick="fillCreds('student01@fit.hcmus.edu.vn','123456')" class="bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded">Điền CUSTOMER</button>
+          <button onclick="fillCreds('admin@shopmini.local','admin123')" class="bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded">Điền ADMIN</button>
+          <button onclick="logout()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-2.5 py-1 rounded ml-auto">Đăng xuất</button>
+        </div>
+        <input id="auth-email" type="email" value="student01@fit.hcmus.edu.vn" placeholder="Email (nhập Gmail thật nếu muốn nhận mail)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <input id="auth-pass" type="password" value="123456" placeholder="Mật khẩu" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <div class="flex gap-2">
+          <button onclick="doLogin()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-semibold">Đăng nhập</button>
+          <button onclick="doRegister()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-sm font-semibold">Đăng ký mới</button>
+        </div>
+        <div class="pt-2 border-t space-y-2">
+          <h3 class="font-semibold text-sm">Kiểm thử nhanh Bảo mật (401 / 403 / 429) & Chaos (503)</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button onclick="test401()" class="bg-slate-800 text-white py-2 px-2 rounded hover:bg-slate-700">Test 401 (Không JWT)</button>
+            <button onclick="test403()" class="bg-purple-700 text-white py-2 px-2 rounded hover:bg-purple-600">Test 403 (RBAC Admin API)</button>
+            <button onclick="test429()" class="bg-rose-600 text-white py-2 px-2 rounded hover:bg-rose-500">Test 429 (Spam Rate Limit)</button>
+            <button onclick="togglePaymentFault()" class="bg-amber-600 text-white py-2 px-2 rounded hover:bg-amber-500">Bật/Tắt lỗi Payment (ADMIN)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-4 border space-y-3">
+        <h2 class="font-bold text-base">Kiểm chứng Load Balancing / Scaling (Câu 3)</h2>
+        <p class="text-xs text-slate-600">Chạy <code>docker compose up -d --scale product-service=3</code> rồi bấm nút bên dưới để thấy 6 request được phân phối luân phiên sang các container hostname khác nhau (<code>X-Handled-By</code>):</p>
+        <button onclick="testLoadBalance()" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+          Gọi 6 lần GET /api/products/P001 (Xem Hostname & Cache)
+        </button>
+        <pre id="security-output" class="text-xs bg-slate-900 text-sky-300 p-3 rounded-lg min-h-[220px] max-h-[320px] overflow-auto whitespace-pre-wrap">Sẵn sàng kiểm thử...</pre>
+      </div>
+    </section>
+
+    <!-- TAB 4: OBSERVABILITY -->
+    <section id="panel-obs" class="hidden space-y-4">
+      <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <a href="http://localhost:3000/d/shopmini-overview" target="_blank" class="bg-white p-4 rounded-xl border hover:border-blue-500 shadow-sm block">
+          <div class="font-bold text-orange-600">Grafana Dashboard</div>
+          <div class="text-xs text-slate-500 mt-1">http://localhost:3000 (Biểu đồ RED + Loki Logs)</div>
+        </a>
+        <a href="http://localhost:16686" target="_blank" class="bg-white p-4 rounded-xl border hover:border-blue-500 shadow-sm block">
+          <div class="font-bold text-sky-600">Jaeger Tracing UI</div>
+          <div class="text-xs text-slate-500 mt-1">http://localhost:16686 (Waterfall Trace xuyên 6 services)</div>
+        </a>
+        <a href="http://localhost:9090" target="_blank" class="bg-white p-4 rounded-xl border hover:border-blue-500 shadow-sm block">
+          <div class="font-bold text-rose-600">Prometheus Metrics</div>
+          <div class="text-xs text-slate-500 mt-1">http://localhost:9090 (PromQL & Scrape Targets)</div>
+        </a>
+        <a href="http://localhost:15672" target="_blank" class="bg-white p-4 rounded-xl border hover:border-blue-500 shadow-sm block">
+          <div class="font-bold text-amber-600">RabbitMQ Management</div>
+          <div class="text-xs text-slate-500 mt-1">http://localhost:15672 (shopmini / shopmini)</div>
+        </a>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-4 border">
+        <h2 class="font-bold text-base mb-2">Trace ID các request gần nhất (click mở trực tiếp trên Jaeger)</h2>
+        <div id="trace-history" class="text-xs font-mono space-y-1.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let token = localStorage.getItem('shopmini_token') || '';
+    let currentUser = JSON.parse(localStorage.getItem('shopmini_user') || 'null');
+    const traceHistory = [];
+
+    function updateBadge() {
+      const el = document.getElementById('user-badge');
+      if (currentUser) {
+        el.innerHTML = `<span class="text-emerald-400 font-semibold">${currentUser.email}</span> <span class="ml-1 text-xs bg-slate-700 px-2 py-0.5 rounded">${currentUser.role}</span>`;
+      } else {
+        el.textContent = 'Chưa đăng nhập (Vào Tab 3 để đăng nhập)';
+      }
+    }
+
+    function recordTrace(label, status, headers) {
+      const tid = headers.get('x-trace-id');
+      const host = headers.get('x-handled-by') || '-';
+      if (tid && tid !== 'none') {
+        traceHistory.unshift({ ts: new Date().toLocaleTimeString(), label, status, tid, host });
+        renderTraces();
+      }
+    }
+
+    function renderTraces() {
+      const el = document.getElementById('trace-history');
+      el.innerHTML = traceHistory.slice(0, 15).map(t => `
+        <div class="flex flex-wrap justify-between items-center bg-slate-50 px-3 py-1.5 rounded border">
+          <span>[${t.ts}] <b>${t.label}</b> → HTTP ${t.status} (${t.host})</span>
+          <a href="http://localhost:16686/trace/${t.tid}" target="_blank" class="text-blue-600 underline">trace_id: ${t.tid}</a>
+        </div>
+      `).join('') || '<p class="text-slate-400">Chưa có request nào.</p>';
+    }
+
+    function showTab(name) {
+      ['shop', 'orders', 'security', 'obs'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.toggle('border-blue-600', t === name);
+        btn.classList.toggle('text-blue-600', t === name);
+        btn.classList.toggle('border-transparent', t !== name);
+        btn.classList.toggle('text-slate-600', t !== name);
+      });
+      if (name === 'orders') loadOrdersAndNotifs();
+    }
+
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      recordTrace('GET /api/products', res.status, res.headers);
+      const data = await res.json();
+      const list = document.getElementById('product-list');
+      const sel = document.getElementById('order-product');
+      list.innerHTML = (data.items || []).map(p => `
+        <div class="border rounded-lg p-3 flex flex-col justify-between bg-slate-50">
+          <div>
+            <div class="text-xs text-slate-400">${p.product_id}</div>
+            <div class="font-bold">${p.name}</div>
+            <div class="text-blue-700 font-semibold">${Number(p.price).toLocaleString('vi-VN')} VND</div>
+            <div class="text-xs mt-1">Tồn kho: <b>${p.stock}</b></div>
+          </div>
+          <button onclick="inspectProduct('${p.product_id}')" class="mt-2 text-xs bg-white border hover:bg-slate-100 py-1 rounded">
+            Test Redis Cache (GET /api/products/${p.product_id})
+          </button>
+        </div>
+      `).join('');
+      sel.innerHTML = (data.items || []).map(p => `<option value="${p.product_id}">${p.product_id} - ${p.name} (${Number(p.price).toLocaleString('vi-VN')} d)</option>`).join('');
+      document.getElementById('cache-info').textContent = `Handled by: ${res.headers.get('x-handled-by') || '-'} | Trace ID: ${res.headers.get('x-trace-id') || '-'}`;
+    }
+
+    async function inspectProduct(id) {
+      const res = await fetch(`/api/products/${id}`);
+      recordTrace(`GET /api/products/${id}`, res.status, res.headers);
+      const data = await res.json();
+      document.getElementById('cache-info').innerHTML =
+        `GET /api/products/${id} → <b>X-Cache: ${res.headers.get('x-cache') || data.cache}</b> | <b>X-Handled-By: ${res.headers.get('x-handled-by')}</b> | Trace: <code>${res.headers.get('x-trace-id')}</code>`;
+    }
+
+    async function placeOrder() {
+      const box = document.getElementById('order-result');
+      box.classList.remove('hidden');
+      const body = {
+        product_id: document.getElementById('order-product').value,
+        qty: Number(document.getElementById('order-qty').value),
+        coupon_code: document.getElementById('order-coupon').value.trim() || undefined,
+      };
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(body),
+      });
+      recordTrace('POST /api/orders', res.status, res.headers);
+      const data = await res.json();
+      box.textContent = `HTTP ${res.status} | Trace: ${res.headers.get('x-trace-id')}\n` + JSON.stringify(data, null, 2);
+      loadProducts();
+    }
+
+    async function loadOrdersAndNotifs() {
+      if (!token) {
+        document.getElementById('orders-list').innerHTML = '<p class="text-rose-600">Vui lòng đăng nhập ở Tab 3 để xem đơn hàng.</p>';
+        return;
+      }
+      const [oRes, nRes] = await Promise.all([
+        fetch('/api/orders', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/notifications', { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      const oData = await oRes.json();
+      const nData = await nRes.json();
+      document.getElementById('orders-list').innerHTML = (oData.items || []).map(o => `
+        <div class="p-2.5 border rounded-lg flex justify-between items-center">
+          <div>
+            <b>${o.order_id}</b> · ${Number(o.total_amount).toLocaleString('vi-VN')} VND
+            ${o.coupon_code ? `<span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded ml-1">${o.coupon_code} (-${Number(o.discount_amount).toLocaleString('vi-VN')}d)</span>` : ''}
+            <div class="text-xs text-slate-500">${o.user_email} · ${o.payment_id || 'Chưa thanh toán'}</div>
+          </div>
+          <span class="text-xs font-bold px-2 py-1 rounded ${o.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${o.status}</span>
+        </div>
+      `).join('') || '<p class="text-slate-400">Chưa có đơn hàng nào.</p>';
+
+      document.getElementById('smtp-mode-banner').textContent = `Chế độ gửi mail hiện tại: ${nData.smtp_mode || '-'}`;
+      document.getElementById('notif-list').innerHTML = (nData.items || []).map(n => `
+        <div class="p-2.5 border rounded-lg bg-slate-50">
+          <div class="flex justify-between"><b>${n.subject}</b><span class="text-xs text-emerald-700 font-semibold">${n.status}</span></div>
+          <div class="text-xs text-slate-600">To: ${n.to} | Tổng: ${Number(n.total_amount).toLocaleString('vi-VN')} VND</div>
+        </div>
+      `).join('') || '<p class="text-slate-400">Chưa có email nào được gửi.</p>';
+    }
+
+    function fillCreds(e, p) {
+      document.getElementById('auth-email').value = e;
+      document.getElementById('auth-pass').value = p;
+    }
+
+    function logSec(msg) {
+      document.getElementById('security-output').textContent = msg;
+    }
+
+    async function doLogin() {
+      const res = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-pass').value }),
+      });
+      recordTrace('POST /auth/login', res.status, res.headers);
+      const data = await res.json();
+      if (res.ok) {
+        token = data.token;
+        currentUser = data.user;
+        localStorage.setItem('shopmini_token', token);
+        localStorage.setItem('shopmini_user', JSON.stringify(currentUser));
+        updateBadge();
+      }
+      logSec(`LOGIN HTTP ${res.status}\n` + JSON.stringify(data, null, 2));
+    }
+
+    async function doRegister() {
+      const res = await fetch('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-pass').value }),
+      });
+      const data = await res.json();
+      logSec(`REGISTER HTTP ${res.status}\n` + JSON.stringify(data, null, 2));
+    }
+
+    function logout() {
+      token = ''; currentUser = null;
+      localStorage.removeItem('shopmini_token'); localStorage.removeItem('shopmini_user');
+      updateBadge();
+      logSec('Đã đăng xuất (xóa JWT).');
+    }
+
+    async function test401() {
+      const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"product_id":"P001","qty":1}' });
+      recordTrace('POST /api/orders (No JWT)', res.status, res.headers);
+      logSec(`TEST 401 (Không gửi JWT) -> HTTP ${res.status}\n` + await res.text());
+    }
+
+    async function test403() {
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ product_id: 'P999', name: 'Test Admin Item', price: 100000, stock: 1 }),
+      });
+      recordTrace('POST /api/products (RBAC)', res.status, res.headers);
+      logSec(`TEST 403 (RBAC - chỉ ADMIN được tạo SP) -> HTTP ${res.status}\n` + await res.text());
+    }
+
+    async function test429() {
+      const lines = ['TEST 429 (Redis Rate Limit: max 5 req / 30s trên /api/security/ping):'];
+      for (let i = 1; i <= 7; i++) {
+        const res = await fetch('/api/security/ping');
+        lines.push(`  Req #${i}: HTTP ${res.status} (Remaining: ${res.headers.get('x-ratelimit-remaining')})`);
+      }
+      logSec(lines.join('\n'));
+    }
+
+    async function togglePaymentFault() {
+      const res = await fetch('/api/payments/admin/toggle-failure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: '{}',
+      });
+      logSec(`TOGGLE PAYMENT FAULT -> HTTP ${res.status}\n` + await res.text());
+    }
+
+    async function testLoadBalance() {
+      const lines = ['Gọi 6 lần GET /api/products/P001 (xem X-Handled-By & X-Cache):'];
+      for (let i = 1; i <= 6; i++) {
+        const res = await fetch('/api/products/P001');
+        lines.push(`  #${i}: HTTP ${res.status} | X-Handled-By=${res.headers.get('x-handled-by')} | X-Cache=${res.headers.get('x-cache')}`);
+      }
+      logSec(lines.join('\n'));
+    }
+
+    updateBadge();
+    loadProducts();
+  </script>
+</body>
+</html>

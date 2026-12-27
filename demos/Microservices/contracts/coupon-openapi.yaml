@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info:
+  title: ShopMini Coupon Service API (New Component - Question 5)
+  version: 1.0.0
+paths:
+  /api/coupons/validate:
+    post:
+      summary: Validate coupon code and calculate discount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, order_total]
+              properties:
+                code: { type: string, example: "GIAM10" }
+                order_total: { type: integer, example: 2400000 }
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid: { type: boolean }
+                  discount_amount: { type: integer }
+                  final_total: { type: integer }
