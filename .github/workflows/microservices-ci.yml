@@ -1,0 +1,122 @@
+name: Microservices Independent CI (Deployability)
+
+on:
+  push:
+    paths:
+      - 'demos/Microservices/**'
+      - '.github/workflows/microservices-ci.yml'
+  pull_request:
+    paths:
+      - 'demos/Microservices/**'
+
+jobs:
+  detect-changes:
+    name: Detect changed microservices
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      order: ${{ steps.filter.outputs.order-service }}
+      coupon: ${{ steps.filter.outputs.coupon-service }}
+      shared: ${{ steps.filter.outputs.shared }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api-gateway:
+              - 'demos/Microservices/services/api-gateway/**'
+              - 'demos/Microservices/services/shared/**'
+            auth-service:
+              - 'demos/Microservices/services/auth-service/**'
+              - 'demos/Microservices/services/shared/**'
+            product-service:
+              - 'demos/Microservices/services/product-service/**'
+              - 'demos/Microservices/services/shared/**'
+            order-service:
+              - 'demos/Microservices/services/order-service/**'
+              - 'demos/Microservices/services/shared/**'
+            payment-service:
+              - 'demos/Microservices/services/payment-service/**'
+              - 'demos/Microservices/services/shared/**'
+            notification-service:
+              - 'demos/Microservices/services/notification-service/**'
+              - 'demos/Microservices/services/shared/**'
+            coupon-service:
+              - 'demos/Microservices/services/coupon-service/**'
+              - 'demos/Microservices/services/shared/**'
+            shared:
+              - 'demos/Microservices/services/shared/**'
+
+      - name: Build changed service matrix
+        id: set-matrix
+        run: |
+          SERVICES=$(node -e '
+            const all = ["api-gateway","auth-service","product-service","order-service","payment-service","notification-service","coupon-service"];
+            const flags = {
+              "api-gateway": "${{ steps.filter.outputs.api-gateway }}",
+              "auth-service": "${{ steps.filter.outputs.auth-service }}",
+              "product-service": "${{ steps.filter.outputs.product-service }}",
+              "order-service": "${{ steps.filter.outputs.order-service }}",
+              "payment-service": "${{ steps.filter.outputs.payment-service }}",
+              "notification-service": "${{ steps.filter.outputs.notification-service }}",
+              "coupon-service": "${{ steps.filter.outputs.coupon-service }}"
+            };
+            const changed = all.filter((s) => flags[s] === "true");
+            console.log(JSON.stringify(changed));
+          ')
+          echo "matrix=$SERVICES" >> "$GITHUB_OUTPUT"
+          echo "Changed services: $SERVICES"
+
+  unit-tests:
+    name: Unit Tests (Domain Layer)
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.order == 'true' || needs.detect-changes.outputs.coupon == 'true' || needs.detect-changes.outputs.shared == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run order-service unit tests
+        if: ${{ needs.detect-changes.outputs.order == 'true' || needs.detect-changes.outputs.shared == 'true' }}
+        working-directory: demos/Microservices/services/order-service
+        run: node --test tests/*.test.js
+      - name: Run coupon-service unit tests
+        if: ${{ needs.detect-changes.outputs.coupon == 'true' || needs.detect-changes.outputs.shared == 'true' }}
+        working-directory: demos/Microservices/services/coupon-service
+        run: node --test tests/*.test.js
+
+  build-and-scan:
+    name: Build & Trivy Scan (${{ matrix.service }})
+    needs: [detect-changes, unit-tests]
+    if: ${{ !cancelled() && (needs.unit-tests.result == 'success' || needs.unit-tests.result == 'skipped') && needs.detect-changes.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build single microservice image (Docker BuildKit)
+        uses: docker/build-push-action@v6
+        with:
+          context: demos/Microservices/services
+          file: demos/Microservices/services/${{ matrix.service }}/Dockerfile
+          load: true
+          tags: shopmini/${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Scan built image with Trivy (fail on CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: shopmini/${{ matrix.service }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

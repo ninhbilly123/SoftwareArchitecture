@@ -100,7 +100,7 @@ Tài liệu này đi qua **100% các file** trong `demos/Microservices/` theo đ
 
 | File | Vai trò & Cơ chế hoạt động | Câu thi liên quan |
 | :--- | :--- | :---: |
-| **`infra/postgres/init-dbs.sql`** | Chạy tự động lần đầu khi container PostgreSQL khởi tạo: tạo **5 user** (`auth_user`, `product_user`, `order_user`, `payment_user`, `coupon_user`), **5 database độc lập**, toàn bộ bảng schema (`users`, `products`, `orders`, `order_items`, `outbox_events`, `payments`, `coupons`) và dữ liệu hạt giống (3 sản phẩm `P001–P003`, 2 mã `GIAM10`, `GIAM50K`). | Câu 1, 3, 5 |
+| **`infra/postgres/init-*-db.sql`** | **5 file khởi tạo SQL riêng cho 5 container PostgreSQL độc lập** (`auth-db`, `product-db`, `order-db`, `payment-db`, `coupon-db`), mỗi container có user, database, volume và schema tách biệt hoàn toàn (`users`, `products`, `orders`/`order_items`/`outbox_events`, `payments`, `coupons`) cùng dữ liệu hạt giống (`P001–P003`, `GIAM10`, `GIAM50K`). | Câu 1, 3, 5 |
 | **`infra/prometheus/prometheus.yml`** | Cấu hình Prometheus cứ **5 giây** kéo `/metrics` từ tất cả 7 Express services. | Câu 4 |
 | **`infra/loki/loki-config.yml`** | Cấu hình Loki lưu trữ log tập trung (TSDB + filesystem) nhẹ cho môi trường local. | Câu 4 |
 | **`infra/promtail/promtail-config.yml`** | Cấu hình Promtail gắn `/var/run/docker.sock` tự động phát hiện mọi container Docker Compose, gắn nhãn `service` và đẩy JSON logs lên Loki. | Câu 4 |

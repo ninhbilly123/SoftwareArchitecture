@@ -1,7 +1,7 @@
 const { Pool } = require('pg');
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://order_user:order_pass@postgres:5432/order_db',
+  connectionString: process.env.DATABASE_URL || 'postgres://order_user:order_pass@order-db:5432/order_db',
 });
 
 async function saveOrderWithOutbox(order, item, outboxEvent) {

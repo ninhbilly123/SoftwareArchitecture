@@ -2,7 +2,7 @@
 /**
  * Script kiem tra Dac tinh Chat luong (Cau 1):
  *  1. Security: thieu JWT -> 401; Customer goi Admin API -> 403; vuot Rate Limit -> 429
- *  2. Performance (Load Test): 100 concurrent requests GET /api/products/P001 -> do RPS & p95 latency
+ *  2. Performance (Load Test): 60 concurrent requests GET /api/products/P001 -> do RPS & p95 latency
  *  3. Availability / Fault Tolerance: bat loi Payment -> kiem chung Opossum Circuit Breaker OPEN + Saga hoan kho + /api/products van 200
  */
 const BASE = process.env.BASE_URL || 'http://localhost:8080';

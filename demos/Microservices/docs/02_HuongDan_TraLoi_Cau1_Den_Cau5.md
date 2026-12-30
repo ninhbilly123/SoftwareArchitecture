@@ -14,8 +14,8 @@ Tài liệu này là **kịch bản thực chiến cho phòng thi vấn đáp**:
   4. *Modifiability & Deployability*: Tách 7 container độc lập, cấu hình qua `.env` (*Defer Binding*), `Dockerfile` riêng.
   5. *Testability & Observability*: `node --test` trên tầng `domain/`, OpenTelemetry + Prometheus + Jaeger + Loki + Grafana.
 - **Ví dụ QA Scenario 6 phần (Slide 02):** `payment-service` lỗi `503` lúc đang tải → `order-service` kích hoạt *Opossum Circuit Breaker OPEN* + *Saga Rollback* hoàn nguyên tồn kho `P002 = 15`, trong khi `GET /api/products/P002` vẫn trả `200 OK`.
-- **Góc nhìn triển khai (*Deployment Viewpoint / Allocation View*):** Browser (`HTTP/8080`) → Nginx Edge → `api-gateway` (`:3000`) → 6 Express containers (`:3001`–`:3006`) → PostgreSQL (`:5432`, 5 DB), Redis (`:6379`), RabbitMQ (`:5672`), Gmail/Mailpit SMTP (`:587/:1025`) + Observability Node (Jaeger, Prometheus, Loki, Promtail, Grafana).
-- **7 bước triển khai:** Chuẩn bị `.env` → khởi tạo 5 DB (`init-dbs.sql`) → khởi chạy Redis/RabbitMQ → build & start 6 Express containers + Nginx → khởi chạy Observability stack → kiểm tra `docker compose ps` & `/health` → chạy smoke test.
+- **Góc nhìn triển khai (*Deployment Viewpoint / Allocation View*):** Browser (`HTTP/8080`) → Nginx Edge → `api-gateway` (`:3000`) → 6 Express containers (`:3001`–`:3006`) → **5 container PostgreSQL cô lập** (`auth-db`, `product-db`, `order-db`, `payment-db`, và `coupon-db` theo profile `coupon`), Redis (`:6379`), RabbitMQ (`:5672`), Gmail/Mailpit SMTP (`:587/:1025`) + Observability Node (Jaeger, Prometheus, Loki, Promtail, Grafana).
+- **7 bước triển khai:** Chuẩn bị `.env` → khởi tạo 4 DB container độc lập (`init-*-db.sql`) → khởi chạy Redis/RabbitMQ → build & start 6 Express containers + Nginx → khởi chạy Observability stack → kiểm tra `docker compose ps` & `/health` → chạy smoke test.
 
 ### 2. Lệnh chạy & Bản in cần nộp kèm (Câu 1)
 ```bash
@@ -27,6 +27,12 @@ docker compose ps
 
 # Bản in lệnh kiểm tra đặc tính chất lượng (Security + Load Test RPS/p95 + Circuit Breaker + Saga)
 node scripts/01_test_quality.mjs
+
+# Bản in bổ sung chuẩn công nghiệp: k6 (200 VU) + docker stop payment-service + Trivy quét CVE image
+bash scripts/01b_run_k6_trivy_chaos.sh
+
+# (Tùy chọn) Bản in pipeline CI độc lập theo từng service (Deployability)
+cat ../../.github/workflows/microservices-ci.yml
 ```
 - **Giao diện cần chụp in:** `http://localhost:8080` (Tab 1 danh mục sản phẩm có `X-Cache: HIT` và Tab 4 trạng thái hệ thống).
 
@@ -60,7 +66,7 @@ bash scripts/02_test_usecase_order.sh
   - *Authenticate (`401`):* `auth-service` băm mật khẩu bằng **`bcryptjs`**, cấp **JWT** (`jsonwebtoken`), `api-gateway` verify chữ ký & `exp`.
   - *Authorize (`403`):* Middleware `requireRole('ADMIN')` trên `api-gateway` — chỉ `ADMIN` được `POST /api/products` và `POST /api/payments/admin/toggle-failure`; `CUSTOMER` bị chặn `403`.
   - *Detect/React DoS (`429`):* **Redis Rate Limiting** (`INCR`/`EXPIRE`) trên `api-gateway` (demo trực quan qua `/api/security/ping`: 5 req/30s → request thứ 6 trả `429 Too Many Requests`).
-  - *Separate Entities & Limit Access:* 5 user PostgreSQL độc lập trong `init-dbs.sql`; mật khẩu SMTP lưu trong `.env` (gitignored, không lộ trên Git).
+  - *Separate Entities & Limit Access:* **5 container PostgreSQL độc lập** (`auth-db`, `product-db`, `order-db`, `payment-db`, `coupon-db`) với 5 user và 5 volume riêng trong `infra/postgres/init-*-db.sql`; mật khẩu SMTP lưu trong `.env` (gitignored, không lộ trên Git).
 - **Góc nhìn mở rộng (*Performance & Scalability Perspective* — Slide 02, 04, 05):**
   - *Stateless Load-Balanced Cluster:* `product-service` hoàn toàn stateless (cache đẩy ra **Redis** dùng chung, DB ở PostgreSQL), nên có thể nhân bản ngay lên 3 containers; Nginx + Docker DNS (`127.0.0.11`) phân phối tải Round-Robin qua các replica (nhìn thấy ngay qua header **`X-Handled-By: product-service@<container_id>`**).
   - *Auto-scaling trên Production:* Minh họa thêm bằng file **`k8s/product-hpa.yaml`** (Kubernetes HPA tự mở rộng 2 → 10 pods khi CPU > 60%).
@@ -104,12 +110,12 @@ bash scripts/04_inspect_observability.sh
   - Tầng ngoài chia theo miền nghiệp vụ (`auth-service`, `product-service`, `order-service`, `payment-service`, `notification-service`, `coupon-service`), kèm `contracts/`, `gateway/`, `infra/`, `k8s/`, `scripts/`.
   - Tầng trong mỗi service chia **3 lớp**: `src/index.js` (API/Routes) → `src/domain/` (Business Logic thuần, test độc lập không cần DB) → `src/repositories/` (Data Access PostgreSQL/Redis) + `tests/` + `Dockerfile`.
 - **Góc nhìn lưu trữ (*Information Viewpoint / Data Model View*):**
-  - 5 database cô lập trong `infra/postgres/init-dbs.sql`: `auth_db` (`users`), `product_db` (`products`), `order_db` (`orders`, `order_items`, `outbox_events`), `payment_db` (`payments` có `idempotency_key UK`), `coupon_db` (`coupons`). Không có khóa ngoại hay join chéo giữa các DB.
-- **Ví dụ 1 — Thêm & kiểm thử thành phần mới (`coupon-service`):**
+  - **5 container PostgreSQL + 5 volume cô lập** (`infra/postgres/init-*-db.sql`): `auth-db/auth_db` (`users`), `product-db/product_db` (`products`), `order-db/order_db` (`orders`, `order_items`, `outbox_events`), `payment-db/payment_db` (`payments` có `idempotency_key UK`), `coupon-db/coupon_db` (`coupons`). Không có khóa ngoại hay join chéo giữa các DB.
+- **Ví dụ 1 — Thêm & kiểm thử thành phần mới (`coupon-service` + `coupon-db`):**
   1. Định nghĩa hợp đồng `contracts/coupon-openapi.yaml`.
-  2. Tạo `services/coupon-service/` (`domain/couponDomain.js`, `src/index.js`, `tests/coupon.test.js`, `Dockerfile`) và DB riêng `coupon_db` (mã `GIAM10`, `GIAM50K`).
+  2. Tạo `services/coupon-service/` (`domain/couponDomain.js`, `src/index.js`, `tests/coupon.test.js`, `Dockerfile`) và container DB riêng `coupon-db` (`init-coupon-db.sql`, mã `GIAM10`, `GIAM50K`).
   3. Chạy Unit Test độc lập (`node --test tests/*.test.js` → `3/3 pass`).
-  4. Khởi chạy **chỉ riêng** `coupon-service` bằng `docker compose --profile coupon up -d --build coupon-service` (không ảnh hưởng các service khác).
+  4. Khởi chạy **chỉ riêng** `coupon-db` + `coupon-service` bằng `docker compose --profile coupon up -d --build coupon-db coupon-service` (không ảnh hưởng các service khác).
   5. Smoke test `POST /api/coupons/validate`.
 - **Ví dụ 2 — Thay đổi thành phần đã có (`order-service` v1.1.0):**
   1. Cập nhật hợp đồng `contracts/order-openapi.yaml` thêm trường tùy chọn `coupon_code` (*tương thích ngược* — đơn không gửi `coupon_code` vẫn chạy bình thường).

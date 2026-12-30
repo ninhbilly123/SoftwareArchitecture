@@ -28,7 +28,7 @@
 
 | Đặc tính | Công cụ đề xuất | Chỉ số / Tiêu chí PASS |
 | :--- | :--- | :--- |
-| **Performance & Scalability** | **k6** / **Apache JMeter** / **Locust** + **Prometheus & Grafana** | p95 < 300ms ở 200 VU; error rate < 1%; CPU/RAM tự scale khi > 70%. |
+| **Performance & Scalability** | **k6** / **Apache JMeter** / **Locust** + **Prometheus & Grafana** | p95 < 300ms ở 200 VU; error rate < 1%; CPU tự scale khi > 60% (`product-hpa.yaml`). |
 | **Availability & Fault Tolerance** | **Chaos Mesh** / `docker stop` + `curl` + **k6** | Tắt `payment-service` → `order-service` kích hoạt Circuit Breaker, trả `503` nhanh, **hoàn kho** (Saga), các API khác (`/api/products`) vẫn `200`. |
 | **Deployability** | **GitHub Actions** / **Docker BuildKit** + **Argo CD** | Sửa 1 dòng trong `product-service` → chỉ image `product-service` rebuild & rolling update (0 downtime). |
 | **Security** | **OWASP ZAP**, **Trivy** (scan image), `curl` kiểm tra JWT/429 | Request thiếu/sai JWT trả `401`; vượt rate limit trả `429`; image không còn CVE Critical. |

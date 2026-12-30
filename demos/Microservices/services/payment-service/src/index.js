@@ -9,7 +9,7 @@ attachObservability(app);
 
 const PORT = process.env.PORT || 3004;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://payment_user:payment_pass@postgres:5432/payment_db',
+  connectionString: process.env.DATABASE_URL || 'postgres://payment_user:payment_pass@payment-db:5432/payment_db',
 });
 
 let simulateFailure = false;

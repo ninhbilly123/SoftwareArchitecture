@@ -19,7 +19,7 @@ async function seedDefaultUsers() {
   }
 }
 
-async function register({ email, password, role = 'CUSTOMER' }) {
+async function register({ email, password }) {
   if (!email || !email.includes('@') || !password || password.length < 4) {
     throw Object.assign(new Error('Invalid email or password (min 4 chars)'), { status: 400 });
   }
@@ -27,7 +27,8 @@ async function register({ email, password, role = 'CUSTOMER' }) {
   if (existing) {
     throw Object.assign(new Error('Email already registered'), { status: 409 });
   }
-  const safeRole = role === 'ADMIN' ? 'ADMIN' : 'CUSTOMER';
+  // Security: Public registration always assigns CUSTOMER (prevents privilege escalation)
+  const safeRole = 'CUSTOMER';
   const user_id = `USR-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
   const password_hash = await bcrypt.hash(password, 8);
   return userRepo.createUser({ user_id, email, password_hash, role: safeRole });

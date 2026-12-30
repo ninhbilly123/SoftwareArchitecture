@@ -54,6 +54,9 @@ docker compose ps
 # Câu 1: Kiểm tra Security (401/403/429), Performance (RPS/p95), Fault Tolerance (Opossum CB + Saga)
 node scripts/01_test_quality.mjs
 
+# Câu 1 (bổ sung chuẩn công nghiệp): k6 (200 VU) + docker stop payment-service + Trivy scan image
+bash scripts/01b_run_k6_trivy_chaos.sh
+
 # Câu 2: Use case Đặt hàng (Sync REST Product/Payment + Async RabbitMQ -> Notification Email)
 bash scripts/02_test_usecase_order.sh
 

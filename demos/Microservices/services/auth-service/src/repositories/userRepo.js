@@ -1,7 +1,7 @@
 const { Pool } = require('pg');
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://auth_user:auth_pass@postgres:5432/auth_db',
+  connectionString: process.env.DATABASE_URL || 'postgres://auth_user:auth_pass@auth-db:5432/auth_db',
 });
 
 async function findByEmail(email) {

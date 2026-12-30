@@ -9,7 +9,7 @@ attachObservability(app);
 
 const PORT = process.env.PORT || 3006;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://coupon_user:coupon_pass@postgres:5432/coupon_db',
+  connectionString: process.env.DATABASE_URL || 'postgres://coupon_user:coupon_pass@coupon-db:5432/coupon_db',
 });
 
 app.get('/coupons', async (_req, res) => {

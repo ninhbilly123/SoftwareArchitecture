@@ -1,17 +1,84 @@
 name: shopmini
 
 services:
-  # ==================== DATA & MESSAGING TIER ====================
-  postgres:
+  # ==================== DATA & MESSAGING TIER (TRUE DATABASE-PER-SERVICE) ====================
+  auth-db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres_root_password
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+      POSTGRES_DB: auth_db
     volumes:
-      - pg_data:/var/lib/postgresql/data
-      - ./infra/postgres/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:ro
+      - auth_db_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-auth-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks: [shopmini-net]
+
+  product-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: product_user
+      POSTGRES_PASSWORD: product_pass
+      POSTGRES_DB: product_db
+    volumes:
+      - product_db_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-product-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U product_user -d product_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks: [shopmini-net]
+
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: order_user
+      POSTGRES_PASSWORD: order_pass
+      POSTGRES_DB: order_db
+    volumes:
+      - order_db_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-order-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U order_user -d order_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks: [shopmini-net]
+
+  payment-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: payment_user
+      POSTGRES_PASSWORD: payment_pass
+      POSTGRES_DB: payment_db
+    volumes:
+      - payment_db_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-payment-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payment_user -d payment_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    networks: [shopmini-net]
+
+  # Dedicated DB for Question 5 new component: starts only with `--profile coupon`
+  coupon-db:
+    profiles: ["coupon"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: coupon_user
+      POSTGRES_PASSWORD: coupon_pass
+      POSTGRES_DB: coupon_db
+    volumes:
+      - coupon_db_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-coupon-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coupon_user -d coupon_db"]
       interval: 5s
       timeout: 3s
       retries: 15
@@ -86,10 +153,10 @@ services:
       SERVICE_NAME: auth-service
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET:-shopmini-super-secret-jwt-key-2026}
-      DATABASE_URL: postgres://auth_user:auth_pass@postgres:5432/auth_db
+      DATABASE_URL: postgres://auth_user:auth_pass@auth-db:5432/auth_db
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
-      postgres: { condition: service_healthy }
+      auth-db: { condition: service_healthy }
     networks: [shopmini-net]
 
   product-service:
@@ -99,11 +166,11 @@ services:
     environment:
       SERVICE_NAME: product-service
       PORT: 3002
-      DATABASE_URL: postgres://product_user:product_pass@postgres:5432/product_db
+      DATABASE_URL: postgres://product_user:product_pass@product-db:5432/product_db
       REDIS_URL: redis://redis:6379
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
-      postgres: { condition: service_healthy }
+      product-db: { condition: service_healthy }
       redis: { condition: service_healthy }
     networks: [shopmini-net]
 
@@ -114,11 +181,11 @@ services:
     environment:
       SERVICE_NAME: order-service
       PORT: 3003
-      DATABASE_URL: postgres://order_user:order_pass@postgres:5432/order_db
+      DATABASE_URL: postgres://order_user:order_pass@order-db:5432/order_db
       RABBITMQ_URL: amqp://shopmini:shopmini@rabbitmq:5672
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
-      postgres: { condition: service_healthy }
+      order-db: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       product-service: { condition: service_started }
       payment-service: { condition: service_started }
@@ -131,10 +198,10 @@ services:
     environment:
       SERVICE_NAME: payment-service
       PORT: 3004
-      DATABASE_URL: postgres://payment_user:payment_pass@postgres:5432/payment_db
+      DATABASE_URL: postgres://payment_user:payment_pass@payment-db:5432/payment_db
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
-      postgres: { condition: service_healthy }
+      payment-db: { condition: service_healthy }
     networks: [shopmini-net]
 
   notification-service:
@@ -159,7 +226,7 @@ services:
       mailpit: { condition: service_started }
     networks: [shopmini-net]
 
-  # New Component for Question 5: start with `docker compose --profile coupon up -d --build coupon-service`
+  # New Component for Question 5: start with `docker compose --profile coupon up -d --build coupon-db coupon-service`
   coupon-service:
     profiles: ["coupon"]
     build:
@@ -168,10 +235,10 @@ services:
     environment:
       SERVICE_NAME: coupon-service
       PORT: 3006
-      DATABASE_URL: postgres://coupon_user:coupon_pass@postgres:5432/coupon_db
+      DATABASE_URL: postgres://coupon_user:coupon_pass@coupon-db:5432/coupon_db
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
     depends_on:
-      postgres: { condition: service_healthy }
+      coupon-db: { condition: service_healthy }
     networks: [shopmini-net]
 
   # ==================== OBSERVABILITY STACK (QUESTION 4) ====================
@@ -225,7 +292,11 @@ services:
     networks: [shopmini-net]
 
 volumes:
-  pg_data:
+  auth_db_data:
+  product_db_data:
+  order_db_data:
+  payment_db_data:
+  coupon_db_data:
 
 networks:
   shopmini-net:

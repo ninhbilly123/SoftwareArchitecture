@@ -34,8 +34,14 @@ const smtpMode = useGmail ? `GMAIL_SMTP (${process.env.SMTP_USER})` : 'MAILPIT_L
 const sentNotifications = [];
 const processedEventIds = new Set();
 
-app.get('/notifications', (_req, res) => {
-  res.json({ smtp_mode: smtpMode, count: sentNotifications.length, items: sentNotifications.slice(0, 50) });
+app.get('/notifications', (req, res) => {
+  const userEmail = req.headers['x-user-email'];
+  const userRole = req.headers['x-user-role'];
+  const filtered =
+    !userEmail || userRole === 'ADMIN'
+      ? sentNotifications
+      : sentNotifications.filter((n) => n.to === userEmail);
+  res.json({ smtp_mode: smtpMode, count: filtered.length, items: filtered.slice(0, 50) });
 });
 
 async function handleOrderConfirmed(event, rawHeaders = {}) {

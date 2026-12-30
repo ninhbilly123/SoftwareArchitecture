@@ -3,7 +3,7 @@ const Redis = require('ioredis');
 const { logger } = require('../../shared/observability');
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://product_user:product_pass@postgres:5432/product_db',
+  connectionString: process.env.DATABASE_URL || 'postgres://product_user:product_pass@product-db:5432/product_db',
 });
 
 const redis = new Redis(process.env.REDIS_URL || 'redis://redis:6379', { lazyConnect: true });
