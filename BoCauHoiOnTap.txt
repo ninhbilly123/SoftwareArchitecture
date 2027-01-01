@@ -41,3 +41,12 @@ Tất cả các câu trả lời cần trình bày bằng giấy bút trên gi�
 
 20. Vẽ sơ đồ góc nhìn triển khai và ghi chú trên sơ đồ các công cụ có thể sử dụng để triển khai từng thành phần của kiến trúc LLM-based Agent trong bài thực hành. Liệt kê các bước cần thực hiện để triển khai hệ thống theo góc nhìn triển khai này. (Sinh viên nộp kèm bản in một số câu lệnh cần thiết, hoặc giao diện công cụ trực tuyến, để triển khai.)
 
+
+Một số lưu ý:
+
+1. Khi trả lời câu hỏi liên quan đến các khái niệm, phương pháp tổng quát, sinh viên cần tập trung trả lời ngắn gọn các câu hỏi WHAT (định nghĩa? đó là gì?), HOW (thực hiện vấn đề đó thế nào? bước 1 làm gì? bước 2 làm gì?...), WHY (tại sao lại làm như vậy? thuận lợi là gì? khó khăn là gì?), WHEN (khi nào thực hiện hoạt động? khi nào áp dụng phương pháp?)
+2. Khi trả lời câu hỏi liên quan đến góc nhìn logic, sinh viên cần tập trung trả lời rõ ràng bằng ví dụ: Thành phần này chịu trách nhiệm cho chức năng nào, liên quan thế nào đến các thành phần khác, đã được hiện thực hóa bằng công nghệ, ngôn ngữ nào trong bài thực hành?
+3. Khi trả lời câu hỏi liên quan đến góc nhìn triển khai, sinh viên cần tập trung trả lời rõ ràng bằng ví dụ: Thành phần này là phần cứng hay phần mềm nào, chứa các sản phẩm biên dịch hay mô đun nào của hệ thống, liên lạc với hệ thống khác qua giao thức nào?
+4. Khi trả lời câu hỏi liên quan đến góc nhìn tiến trình, sinh viên cần tập trung trả lời rõ ràng bằng ví dụ: Giá trị đầu vào cụ thể là gì, tương ứng với khái niệm nào? Giá trị đầu ra cụ thể là gì, tương ứng với khái niệm nào? Thành phần này thực hiện những biến đổi gì, đã được hiện thực hóa bằng công nghệ, ngôn ngữ nào?
+5. Sinh viên cần trình bày to, rõ ràng, mạch lạc, logic, tập trung vào các kiến thức lý thuyết đã học, các bài thực hành đã làm, những gì mình đã thực nghiệm.
+6. Sinh viên cần tránh trình bày vòng vo, tự mình suy diễn không dựa trên các sự kiện thực tế đã xảy ra, các công cụ, hệ thống mình đã thực hành, hay các sản phẩm mình thu được.
